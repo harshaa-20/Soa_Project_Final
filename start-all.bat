@@ -1,0 +1,26 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+set "DB_USERNAME=postgres"
+set /p DB_PASSWORD=Enter your PostgreSQL password for user postgres: 
+set "JWT_SECRET=FynoraLocalDevelopmentSecretKeyChangeMe2026"
+
+echo.
+echo Starting Fynora services in separate windows. Ensure database SOAPROJECT exists.
+echo Keep these windows open while testing.
+
+start "Fynora Eureka :9000" /D "%~dp0eurekaserver" cmd /k "mvn spring-boot:run"
+timeout /t 8 /nobreak >nul
+start "Fynora Authentication :8081" /D "%~dp0authenticationservice" cmd /k "mvn spring-boot:run"
+start "Fynora Category :8085" /D "%~dp0categoryservice" cmd /k "mvn spring-boot:run"
+start "Fynora Expense :8084" /D "%~dp0expenseservice" cmd /k "mvn spring-boot:run"
+start "Fynora Budget :8086" /D "%~dp0budgetservice" cmd /k "mvn spring-boot:run"
+start "Fynora Report :8087" /D "%~dp0reportservice" cmd /k "mvn spring-boot:run"
+timeout /t 5 /nobreak >nul
+start "Fynora Gateway :8000" /D "%~dp0gateway" cmd /k "mvn spring-boot:run"
+echo.
+echo Started launch commands. Check each console for startup errors.
+echo Eureka dashboard: http://localhost:9000
+echo Gateway: http://localhost:8000/gateway
+pause
+endlocal
