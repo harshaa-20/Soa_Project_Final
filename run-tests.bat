@@ -2,11 +2,11 @@
 setlocal
 cd /d "%~dp0"
 echo Running tests for Authentication Service...
-cd authenticationservice && mvn test
+cd fynora-backend\authenticationservice && mvn test
 if errorlevel 1 goto failed
 cd ..\categoryservice && mvn test
 if errorlevel 1 goto failed
-cd ..
+cd ..\..
 echo Test runs completed successfully.
 pause
 exit /b 0
