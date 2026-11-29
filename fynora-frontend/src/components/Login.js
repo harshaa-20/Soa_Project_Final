@@ -423,9 +423,9 @@ export default function Login() {
               <button
                 type="button"
                 className="demo-pill"
-                onClick={() => fillDemoCredentials('harshavardhan', '5854@harsha')}
+                onClick={() => fillDemoCredentials('harsha_test', 'password123')}
               >
-                Admin (harshavardhan)
+                Admin (harsha_test)
               </button>
             </div>
           </div>

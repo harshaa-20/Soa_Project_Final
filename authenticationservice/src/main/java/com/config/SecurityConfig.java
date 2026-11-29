@@ -44,7 +44,8 @@ public class SecurityConfig {
                 .requestMatchers(
                         "/auth/signup",
                         "/auth/login",
-                        "/auth/validate"
+                        "/auth/validate",
+                        "/users"
                 ).permitAll()
 
                 // All other APIs require authentication

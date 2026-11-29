@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import api from '../../api';
 import BarChart from '../Charts/BarChart';
 import DonutChart from '../Charts/DonutChart';
+import { downloadCSV, printFinancialStatement } from '../../utils/exportUtils';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -125,6 +126,63 @@ export default function MonthlyAnalysis() {
     }, {})
   ).map(([label, value]) => ({ label, value }));
 
+  const handleExportMonthlyCSV = () => {
+    const filename = `Fynora_Monthly_Budget_Analysis_${MONTH_NAMES[selectedMonth - 1]}_${selectedYear}.csv`;
+    const headers = [
+      { label: 'Category', key: 'categoryName' },
+      { label: 'Budget Limit (₹)', key: 'budgetAmount' },
+      { label: 'Spent Amount (₹)', key: 'spentAmount' },
+      { label: 'Remaining (₹)', key: 'remaining' },
+      { label: 'Burn Rate (%)', key: 'utilization' },
+      { label: 'Start Date', key: 'startDate' },
+      { label: 'End Date', key: 'endDate' },
+      { label: 'Status', key: 'status' },
+    ];
+    const rows = monthBudgets.map((b) => {
+      const bAmt = Number(b.budgetAmount || 0);
+      const sAmt = Number(b.spentAmount || 0);
+      return {
+        ...b,
+        categoryName: categoryNameById[b.categoryId] || `Category #${b.categoryId}`,
+        remaining: (bAmt - sAmt).toFixed(2),
+        utilization: (bAmt > 0 ? (sAmt / bAmt) * 100 : 0).toFixed(1),
+      };
+    });
+    downloadCSV(filename, headers, rows);
+  };
+
+  const handlePrintMonthlyStatement = () => {
+    const metrics = [
+      { label: 'Total Allocated', value: `₹${totalB.toFixed(2)}`, sub: `${MONTH_NAMES[selectedMonth - 1]} ${selectedYear}` },
+      { label: 'Total Spent', value: `₹${totalS.toFixed(2)}`, sub: `Burn: ₹${dailyBurn.toFixed(2)}/day` },
+      { label: 'Remaining Balance', value: `₹${remaining.toFixed(2)}`, sub: `${daysLeft} days left` },
+      { label: 'Budget Burn Rate', value: `${utilization.toFixed(1)}%` },
+    ];
+    const headers = ['Category', 'Budget Limit', 'Spent', 'Remaining', 'Utilization %', 'Timeline', 'Status'];
+    const rows = monthBudgets.map((b) => {
+      const bAmt = Number(b.budgetAmount || 0);
+      const sAmt = Number(b.spentAmount || 0);
+      const rem = bAmt - sAmt;
+      const pct = bAmt > 0 ? (sAmt / bAmt) * 100 : 0;
+      return [
+        categoryNameById[b.categoryId] || `Category #${b.categoryId}`,
+        `₹${bAmt.toFixed(2)}`,
+        `₹${sAmt.toFixed(2)}`,
+        `₹${rem.toFixed(2)}`,
+        `${pct.toFixed(0)}%`,
+        `${b.startDate} to ${b.endDate}`,
+        b.status,
+      ];
+    });
+    printFinancialStatement({
+      title: `Monthly Budget Analysis Statement (${MONTH_NAMES[selectedMonth - 1]} ${selectedYear})`,
+      subtitle: `Burn Velocity: ₹${dailyBurn.toFixed(2)}/day · Projected Month-End: ₹${projectedMonthEndSpend.toFixed(2)}`,
+      metrics,
+      tableHeaders: headers,
+      tableRows: rows,
+    });
+  };
+
   return (
     <div className="page">
       <div className="page-header">
@@ -135,6 +193,12 @@ export default function MonthlyAnalysis() {
           </p>
         </div>
         <div className="actions-row">
+          <button type="button" className="btn btn-secondary" onClick={handleExportMonthlyCSV} title="Export Monthly CSV">
+            📥 Export CSV
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={handlePrintMonthlyStatement} title="Print or Save PDF">
+            🖨️ Export PDF
+          </button>
           <Link to={`/budgets/yearly/${selectedYear}`} className="btn btn-secondary">
             View {selectedYear} Yearly
           </Link>

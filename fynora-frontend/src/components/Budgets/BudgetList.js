@@ -4,6 +4,7 @@ import api from '../../api';
 import { AuthContext } from '../../auth/AuthContext';
 import DonutChart from '../Charts/DonutChart';
 import BarChart from '../Charts/BarChart';
+import { downloadCSV, printFinancialStatement } from '../../utils/exportUtils';
 
 export default function BudgetList() {
   const { user, isAdmin } = useContext(AuthContext);
@@ -114,6 +115,67 @@ export default function BudgetList() {
     return true;
   });
 
+  const handleDownloadBudgetsCSV = () => {
+    const filename = `Fynora_Budget_Portfolio_${scope}_${currentYear}.csv`;
+    const headers = [
+      { label: 'Budget ID', key: 'budgetId' },
+      { label: 'User ID', key: 'userId' },
+      { label: 'Category', key: 'categoryName' },
+      { label: 'Allocated Limit (₹)', key: 'budgetAmount' },
+      { label: 'Spent Amount (₹)', key: 'spentAmount' },
+      { label: 'Remaining (₹)', key: 'remaining' },
+      { label: 'Utilization (%)', key: 'utilization' },
+      { label: 'Start Date', key: 'startDate' },
+      { label: 'End Date', key: 'endDate' },
+      { label: 'Status', key: 'status' },
+    ];
+    const rows = filteredBudgets.map((b) => {
+      const bAmt = Number(b.budgetAmount || 0);
+      const sAmt = Number(b.spentAmount || 0);
+      return {
+        ...b,
+        categoryName: categoryNameById[b.categoryId] || `Category #${b.categoryId}`,
+        remaining: (bAmt - sAmt).toFixed(2),
+        utilization: (bAmt > 0 ? (sAmt / bAmt) * 100 : 0).toFixed(1),
+      };
+    });
+    downloadCSV(filename, headers, rows);
+  };
+
+  const handlePrintBudgetStatement = () => {
+    const metrics = [
+      { label: 'Total Allocated', value: `₹${totalBudgetAllocated.toFixed(2)}` },
+      { label: 'Total Expensed', value: `₹${totalBudgetSpent.toFixed(2)}` },
+      { label: 'Net Headroom', value: `₹${netRemaining.toFixed(2)}` },
+      { label: 'Portfolio Health', value: `${overallUtilization.toFixed(1)}%` },
+    ];
+    const headers = ['ID', 'User', 'Category', 'Allocated', 'Spent', 'Remaining', 'Utilization %', 'Timeline', 'Status'];
+    const rows = filteredBudgets.map((b) => {
+      const bAmt = Number(b.budgetAmount || 0);
+      const sAmt = Number(b.spentAmount || 0);
+      const rem = bAmt - sAmt;
+      const pct = bAmt > 0 ? (sAmt / bAmt) * 100 : 0;
+      return [
+        `#${b.budgetId}`,
+        `User #${b.userId}`,
+        categoryNameById[b.categoryId] || `Category #${b.categoryId}`,
+        `₹${bAmt.toFixed(2)}`,
+        `₹${sAmt.toFixed(2)}`,
+        `₹${rem.toFixed(2)}`,
+        `${pct.toFixed(0)}%`,
+        `${b.startDate} to ${b.endDate}`,
+        b.status,
+      ];
+    });
+    printFinancialStatement({
+      title: 'Budget Allocation & Capital Utilization Statement',
+      subtitle: `Scope: ${scope === 'all' ? 'All Organization Portfolios' : 'Personal Budgets'} · Active Allocations: ${budgets.length}`,
+      metrics,
+      tableHeaders: headers,
+      tableRows: rows,
+    });
+  };
+
   return (
     <div className="page">
       <div className="page-header">
@@ -122,6 +184,12 @@ export default function BudgetList() {
           <p className="muted">Track spending limits, burn rates, and portfolio capacity</p>
         </div>
         <div className="actions-row">
+          <button type="button" className="btn btn-secondary" onClick={handleDownloadBudgetsCSV} title="Download CSV">
+            📥 Export CSV
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={handlePrintBudgetStatement} title="Print or Save PDF">
+            🖨️ Export PDF
+          </button>
           <Link to={`/budgets/yearly/${currentYear}`} className="btn btn-secondary">
             Yearly Analysis
           </Link>

@@ -5,6 +5,7 @@ import { AuthContext } from '../../auth/AuthContext';
 import DonutChart from '../Charts/DonutChart';
 import BarChart from '../Charts/BarChart';
 import TrendChart from '../Charts/TrendChart';
+import { downloadCSV, printFinancialStatement } from '../../utils/exportUtils';
 
 const MONTH_NAMES = [
   'JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
@@ -230,6 +231,51 @@ export default function ReportList() {
     value: Number(u.totalAmount || 0),
   }));
 
+  const handleDownloadCSV = () => {
+    const filename = `Fynora_Report_${scope === 'all' ? 'All_Users' : `User_${targetUserId}`}_${selectedYear}_${selectedMonth}.csv`;
+    const headers = [
+      { label: 'Expense ID', key: 'expenseId' },
+      { label: 'Date', key: 'expenseDate' },
+      { label: 'User ID', key: 'userId' },
+      { label: 'Category', key: 'categoryName' },
+      { label: 'Description', key: 'description' },
+      { label: 'Payment Method', key: 'paymentMethod' },
+      { label: 'Amount (₹)', key: 'amount' },
+      { label: 'Status', key: 'status' },
+    ];
+    const rows = allExpenses.map((e) => ({
+      ...e,
+      categoryName: categoryNameById[e.categoryId] || `Category #${e.categoryId}`,
+    }));
+    downloadCSV(filename, headers, rows);
+  };
+
+  const handlePrintStatement = () => {
+    const metrics = [
+      { label: 'All-Time Total', value: `₹${Number(summary?.totalAmount || 0).toFixed(2)}` },
+      { label: 'Transactions', value: summary?.transactionCount || allExpenses.length },
+      { label: 'Highest Expense', value: `₹${Number(summary?.highestExpense || 0).toFixed(2)}` },
+      { label: 'Monthly Total', value: `₹${Number(monthly?.totalAmount || 0).toFixed(2)}`, sub: `${MONTH_NAMES[selectedMonth - 1]} ${selectedYear}` },
+    ];
+    const headers = ['ID', 'Date', 'User', 'Category', 'Description', 'Method', 'Amount (₹)'];
+    const rows = allExpenses.slice(0, 100).map((e) => [
+      `#${e.expenseId}`,
+      e.expenseDate,
+      `User #${e.userId}`,
+      categoryNameById[e.categoryId] || `Category #${e.categoryId}`,
+      e.description || '-',
+      e.paymentMethod || 'UPI',
+      `₹${Number(e.amount).toFixed(2)}`,
+    ]);
+    printFinancialStatement({
+      title: scope === 'all' ? `Company Financial Statement (${selectedYear})` : `User Financial Statement - User #${targetUserId}`,
+      subtitle: `Billing Cycle: ${MONTH_NAMES[selectedMonth - 1]} ${selectedYear} · Total Recorded Expenses: ₹${Number(summary?.totalAmount || 0).toFixed(2)}`,
+      metrics,
+      tableHeaders: headers,
+      tableRows: rows,
+    });
+  };
+
   return (
     <div className="page">
       <div className="page-header">
@@ -243,7 +289,15 @@ export default function ReportList() {
               : `Your personal expense reports (User ID #${ownUserId})`}
           </p>
         </div>
-        <Link to="/reports/generate" className="btn btn-primary">Custom Report</Link>
+        <div className="actions-row">
+          <button type="button" className="btn btn-secondary" onClick={handleDownloadCSV} title="Download Report as CSV">
+            📥 Download CSV
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={handlePrintStatement} title="Print or Save as PDF">
+            🖨️ Export PDF
+          </button>
+          <Link to="/reports/generate" className="btn btn-primary">+ Custom Report</Link>
+        </div>
       </div>
 
       {isAdmin && (

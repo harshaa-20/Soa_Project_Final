@@ -30,3 +30,10 @@ Thumbs.db
 # Other
 /.mvn/wrapper/maven-wrapper.jar
 /.settings/
+
+# Node & Python caches
+**/.cache/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd

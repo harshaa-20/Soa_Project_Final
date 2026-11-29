@@ -98,4 +98,9 @@ public class AuthController {
 
         return ResponseEntity.ok("Welcome to SpendWise Authentication Service");
     }
+
+    @GetMapping("/users")
+    public ResponseEntity<java.util.List<Map<String, Object>>> getAllUsers() {
+        return ResponseEntity.ok(authService.getAllUsers());
+    }
 }

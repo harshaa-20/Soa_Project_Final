@@ -192,4 +192,16 @@ public class AuthService {
 
         return response;
     }
+
+    public java.util.List<Map<String, Object>> getAllUsers() {
+        return userRepo.findAll().stream().map(u -> {
+            Map<String, Object> map = new HashMap<>();
+            map.put("userId", u.getUserId());
+            map.put("username", u.getUsername());
+            map.put("email", u.getEmail());
+            map.put("role", u.getRole());
+            map.put("status", u.getStatus());
+            return map;
+        }).collect(java.util.stream.Collectors.toList());
+    }
 }
